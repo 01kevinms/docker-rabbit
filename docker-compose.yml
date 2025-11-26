@@ -1,0 +1,68 @@
+version: '3.9'
+
+services:
+
+  # =========================
+  # MONGO DATABASE
+  # =========================
+  mongodb:
+    image: mongo:6
+    container_name: mongodb
+    restart: always
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  # =========================
+  # RABBITMQ
+  # =========================
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    restart: always
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin
+
+  # =========================
+  # API BACKEND (NestJS)
+  # =========================
+  api-backend:
+    build: ./api-backend
+    container_name: api-backend
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      MONGO_URL: mongodb://mongodb:27017/weather
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: admin
+      RABBITMQ_PASS: admin
+      WEATHER_API_KEY: xxxxxxxxxxxxxxxxxxxxxxxxxx
+    depends_on:
+      - mongodb
+      - rabbitmq
+
+  # =========================
+  # GO WORKER
+  # =========================
+  worker-go:
+    build: ./worker-go
+    container_name: worker-go
+    restart: always
+    depends_on:
+      - rabbitmq
+      - api-backend
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: admin
+      RABBITMQ_PASS: admin
+      WEATHER_API_KEY: xxxxxxxxxxxxxxxxxxxxxxxxx
+      API_BACKEND_URL: http://api-backend:3000
+
+volumes:
+  mongo_data:

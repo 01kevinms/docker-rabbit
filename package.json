@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@types/amqp": "^0.2.9",
+    "amqplib": "^0.10.9"
+  }
+}
